@@ -6,6 +6,13 @@ pub(crate) enum Token {
 }
 fn start(c: char) -> bool { c.is_alphabetic() || c == '_' || c == '$' }
 fn part(c: char) -> bool { start(c) || c.is_alphanumeric() || c == '\u{200c}' || c == '\u{200d}' }
+fn hex4(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Result<u32, String> {
+    let mut n = 0;
+    for _ in 0..4 {
+        n = n * 16 + chars.next().and_then(|x| x.to_digit(16)).ok_or("invalid Unicode escape")?;
+    }
+    Ok(n)
+}
 fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, quote: char) -> Result<String, String> {
     let mut s = String::new();
     while let Some(c) = chars.next() {
@@ -17,11 +24,33 @@ fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, quote: char) -> 
             'n' => s.push('\n'), 'r' => s.push('\r'), 't' => s.push('\t'),
             '\\' | '\'' | '"' => s.push(e),
             'u' => {
-                let mut value = 0u32;
-                for _ in 0..4 {
-                    value = value * 16 + chars.next().and_then(|x| x.to_digit(16)).ok_or("invalid Unicode escape")?;
-                }
-                s.push(char::from_u32(value).ok_or("surrogate escape unsupported")?);
+                let value = if chars.peek() == Some(&'{') {
+                    chars.next();
+                    let mut n = 0u32;
+                    let mut digits = 0;
+                    loop {
+                        let c = chars.next().ok_or("unfinished code point escape")?;
+                        if c == '}' { break; }
+                        digits += 1;
+                        if digits > 6 { return Err("code point escape too long".into()); }
+                        n = n * 16 + c.to_digit(16).ok_or("invalid code point escape")?;
+                    }
+                    if digits == 0 { return Err("empty code point escape".into()); }
+                    n
+                } else {
+                    let high = hex4(chars)?;
+                    if (0xd800..=0xdbff).contains(&high) {
+                        if chars.next() != Some('\\') || chars.next() != Some('u') {
+                            return Err("unpaired high surrogate unsupported".into());
+                        }
+                        let low = hex4(chars)?;
+                        if !(0xdc00..=0xdfff).contains(&low) {
+                            return Err("invalid surrogate pair".into());
+                        }
+                        0x10000 + ((high - 0xd800) << 10) + low - 0xdc00
+                    } else { high }
+                };
+                s.push(char::from_u32(value).ok_or("invalid scalar or unpaired surrogate")?);
             }
             _ => return Err(format!("unsupported escape: {e}")),
         }

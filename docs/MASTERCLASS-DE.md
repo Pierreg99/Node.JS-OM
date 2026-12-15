@@ -9,3 +9,7 @@
 7. [Nachweise](WAVE-02.md), [Roadmap](ROADMAP.md), [Sicherheit](../SECURITY.md) prüfen.
 
 Nächste Labs: Unicode/UTF-16, Differenztests, Funktionen und Frames, Objektgraph-GC, deterministische Task Queue, Node-API-Verträge und Plattformadapter. Host-I/O erst nach Capability- und Isolationsprüfung.
+
+## Wave 03 Lab
+
+Prüfe Stack-Unterlauf, ungültige Opcode-Familien und doppelte Bindungen vor der Ausführung. Teste Unicode-Skalar-Escapes und Surrogatpaare; einzelne Surrogate bleiben bewusst offen. Der Rust-Scheduler führt Mikroaufgaben vor virtuellen Timern aus; noch keine JS-Promises oder echte Timer. Mit `cargo test --locked` alle 48 definierten Tests ausführen; Ergebnisse erst nach tatsächlichem Lauf akzeptieren. [Nachweise](WAVE-03.md).

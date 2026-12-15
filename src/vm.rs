@@ -54,8 +54,37 @@ fn charge(total: &mut usize, bytes: usize) -> Result<(),String> {
     if bytes > MAX_TEXT || bytes > MAX_ALLOCATED_TEXT.saturating_sub(*total) { return Err("text budget exceeded".into()); }
     *total += bytes; Ok(())
 }
-pub(crate) fn execute(code: &[Instruction]) -> Result<Vec<String>,String> {
+/// Validate linear bytecode before evaluation. No externally loaded instructions yet.
+fn verify(code: &[Instruction]) -> Result<(), String> {
+    use std::collections::HashSet;
     if code.len() > MAX_STEPS { return Err("instruction budget exceeded".into()); }
+    let mut depth = 0usize;
+    let mut bindings = HashSet::new();
+    for op in code {
+        let (take, put) = match op {
+            Instruction::Number(_) | Instruction::Text(_) => (0, 1),
+            Instruction::Load(name) => {
+                if !bindings.contains(name) { return Err(format!("unknown binding: {name}")); }
+                (0, 1)
+            }
+            Instruction::Bind(name) => {
+                if !bindings.insert(name) { return Err(format!("duplicate binding: {name}")); }
+                (1, 0)
+            }
+            Instruction::Print => (1, 0),
+            Instruction::Unary(Op::Pos | Op::Neg) => (1, 1),
+            Instruction::Binary(Op::Add | Op::Sub | Op::Mul | Op::Div) => (2, 1),
+            _ => return Err("invalid opcode operand".into()),
+        };
+        if depth < take { return Err("stack underflow".into()); }
+        depth = depth - take + put;
+        if depth > MAX_STACK { return Err("stack budget exceeded".into()); }
+    }
+    if depth != 0 { return Err("unbalanced bytecode stack".into()); }
+    Ok(())
+}
+pub(crate) fn execute(code: &[Instruction]) -> Result<Vec<String>,String> {
+    verify(code)?;
     let mut stack = Vec::new();
     let mut vars: HashMap<String,Value> = HashMap::new();
     let mut output = Vec::new();
@@ -99,5 +128,19 @@ mod tests {
     #[test] fn instruction_budget() {
         let code: Vec<_> = (0..=MAX_STEPS).map(|_| Instruction::Print).collect();
         assert_eq!(execute(&code).unwrap_err(),"instruction budget exceeded");
+    }
+}
+
+#[cfg(test)]
+mod verifier_tests {
+    use super::*;
+    #[test] fn rejects_invalid_unary() { assert!(verify(&[Instruction::Number(1.0),Instruction::Unary(Op::Add),Instruction::Print]).is_err()); }
+    #[test] fn rejects_invalid_binary() { assert!(verify(&[Instruction::Number(1.0),Instruction::Number(2.0),Instruction::Binary(Op::Neg),Instruction::Print]).is_err()); }
+    #[test] fn rejects_forward_load() { assert!(verify(&[Instruction::Load("x".into()),Instruction::Print]).is_err()); }
+    #[test] fn accepts_balanced_binding() { assert!(verify(&[Instruction::Number(1.0),Instruction::Bind("x".into()),Instruction::Load("x".into()),Instruction::Print]).is_ok()); }
+    #[test] fn rejects_duplicate_binding() { assert!(verify(&[Instruction::Number(1.0),Instruction::Bind("x".into()),Instruction::Number(2.0),Instruction::Bind("x".into())]).is_err()); }
+    #[test] fn rejects_stack_overflow() {
+        let code: Vec<_> = (0..=MAX_STACK).map(|_| Instruction::Number(0.0)).collect();
+        assert_eq!(verify(&code).unwrap_err(),"stack budget exceeded");
     }
 }

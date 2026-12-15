@@ -2,6 +2,7 @@
 mod lexer;
 mod syntax;
 mod vm;
+pub mod scheduler;
 pub const MAX_SOURCE: usize = 65_536;
 const MAX_TOKENS: usize = 16_384;
 const MAX_DEPTH: usize = 64;
