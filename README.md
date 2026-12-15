@@ -19,10 +19,10 @@ Expected output: `42`.
 
 ## Foundation scope
 
-Original Rust lexer and bounded recursive-descent evaluator; numeric `let` bindings, arithmetic, comments and `console.log`. No Node.js, npm, V8, or libuv runtime dependency. No filesystem/network API exposed to scripts. Not full ECMAScript: no functions, objects, strings, modules, timers or general application compatibility yet.
+Original Rust lexer, flat AST, typed bytecode compiler and bounded stack VM; numeric and string `let` bindings, arithmetic, partial Unicode, comments and `console.log`. No Node.js, npm, V8, or libuv runtime dependency. No filesystem/network API exposed to scripts. Not full ECMAScript: no functions, objects, modules, timers or general application compatibility yet.
 
 The CI matrix is configured for Linux, Windows and macOS; passing results must be checked at the actual commit. Android, iOS and WASM are targets, not verified support.
 
 ## Status
 
-Experimental 0.1.0 foundation. See the roadmap for 100 proposed milestones; no phase is accepted merely because code or a workflow exists. Repository name retained. Brand is a working proposal; trademark and licensing review pending.
+Experimental 0.1.0 foundation; Wave 02 implemented, new CI pending. [Wave evidence](docs/WAVE-02.md) · [Masterclass EN](docs/MASTERCLASS-EN.md) · [Masterclass DE](docs/MASTERCLASS-DE.md). See the roadmap for 100 proposed milestones; no phase is accepted merely because code or a workflow exists. Repository name retained. Brand is a working proposal; trademark and licensing review pending.
