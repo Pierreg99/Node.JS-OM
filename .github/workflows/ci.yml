@@ -1,0 +1,24 @@
+name: OM.JS Foundation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustc --version
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - shell: bash
+        run: |
+          actual="$(cargo run --locked --quiet -- examples/hello.js)"
+          test "$actual" = "42"
