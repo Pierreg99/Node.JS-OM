@@ -10,3 +10,6 @@ Node reference is development-only: 12 bounded stdout differential fixtures, Lin
 
 ## Open gates
 Full Unicode identifier tables and escapes, lexical grammar, functions, frames, object heap, tracing GC and integrated JS event loop remain open. No CryoPG code imported without pinned compatibility and licensing. No phase fully accepted; all 100 gates remain open. No merge or extra paid service. Revert this wave commit for rollback.
+
+## Explicit console divergence
+Local Node v22.16.0 reference probe confirms `console.log(-0)` outputs `-0`, whereas ECMAScript `String(-0)` yields `0` and the established OM.JS output contract uses `0`. Preserve existing public behavior for now. Differential harness asserts 12 matching fixtures and separately checks this known divergence; it is not counted as parity. Full end-to-end harness remains pending CI.
