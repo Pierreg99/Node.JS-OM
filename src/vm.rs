@@ -5,11 +5,11 @@ const MAX_ALLOCATED_TEXT: usize = 1_048_576;
 const MAX_STACK: usize = 16_384;
 const MAX_STEPS: usize = 32_768;
 #[derive(Clone, Debug)]
-enum Value { Number(f64), Text(Rc<str>) }
+enum Value { Number(f64), Text(Rc<[u16]>) }
 impl Value {
-    fn show(&self) -> String {
+    fn number_display(&self) -> String {
         match self {
-            Self::Text(s) => s.to_string(),
+            Self::Text(s) => String::from_utf16_lossy(s),
             Self::Number(n) if n.is_nan() => "NaN".into(),
             Self::Number(n) if *n == f64::INFINITY => "Infinity".into(),
             Self::Number(n) if *n == f64::NEG_INFINITY => "-Infinity".into(),
@@ -17,12 +17,15 @@ impl Value {
             Self::Number(n) => n.to_string(),
         }
     }
+    fn units(&self) -> Vec<u16> {
+        match self { Self::Text(s) => s.to_vec(), _ => self.number_display().encode_utf16().collect() }
+    }
     fn numeric(&self) -> Result<f64,String> {
         match self { Self::Number(n) => Ok(*n), _ => Err("string-to-number coercion not implemented".into()) }
     }
 }
 #[derive(Debug)]
-pub(crate) enum Instruction { Number(f64), Text(String), Load(String), Bind(String), Unary(Op), Binary(Op), Print }
+pub(crate) enum Instruction { Number(f64), Text(Vec<u16>), Load(String), Bind(String), Unary(Op), Binary(Op), Print }
 fn copy_op(op: &Op) -> Op { match op { Op::Add=>Op::Add, Op::Sub=>Op::Sub, Op::Mul=>Op::Mul, Op::Div=>Op::Div, Op::Pos=>Op::Pos, Op::Neg=>Op::Neg } }
 pub(crate) fn compile(program: Program) -> Vec<Instruction> {
     // Explicit traversal stack: long left-associative expressions cannot overflow the native call stack.
@@ -83,7 +86,7 @@ fn verify(code: &[Instruction]) -> Result<(), String> {
     if depth != 0 { return Err("unbalanced bytecode stack".into()); }
     Ok(())
 }
-pub(crate) fn execute(code: &[Instruction]) -> Result<Vec<String>,String> {
+pub(crate) fn execute(code: &[Instruction]) -> Result<Vec<Vec<u16>>,String> {
     verify(code)?;
     let mut stack = Vec::new();
     let mut vars: HashMap<String,Value> = HashMap::new();
@@ -92,7 +95,7 @@ pub(crate) fn execute(code: &[Instruction]) -> Result<Vec<String>,String> {
     for instruction in code {
         match instruction {
             Instruction::Number(n) => stack.push(Value::Number(*n)),
-            Instruction::Text(s) => { charge(&mut total,s.len())?; stack.push(Value::Text(Rc::from(s.as_str()))); }
+            Instruction::Text(s) => { charge(&mut total,s.len()*2)?; stack.push(Value::Text(Rc::from(s.as_slice()))); }
             Instruction::Load(s) => stack.push(vars.get(s).cloned().ok_or_else(|| format!("unknown binding: {s}"))?),
             Instruction::Bind(s) => {
                 if vars.contains_key(s) { return Err(format!("duplicate binding: {s}")); }
@@ -105,15 +108,16 @@ pub(crate) fn execute(code: &[Instruction]) -> Result<Vec<String>,String> {
             Instruction::Binary(op) => {
                 let b = pop(&mut stack)?; let a = pop(&mut stack)?;
                 if matches!(op,Op::Add) && (matches!(&a,Value::Text(_)) || matches!(&b,Value::Text(_))) {
-                    let l = a.show(); let r = b.show();
-                    charge(&mut total,l.len()+r.len())?;
-                    stack.push(Value::Text(Rc::from(l+r.as_str())));
+                    let mut l = a.units(); let r = b.units();
+                    charge(&mut total,(l.len()+r.len())*2)?;
+                    l.extend(r);
+                    stack.push(Value::Text(Rc::from(l)));
                 } else {
                     let a = a.numeric()?; let b = b.numeric()?;
                     stack.push(Value::Number(match op { Op::Add=>a+b, Op::Sub=>a-b, Op::Mul=>a*b, Op::Div=>a/b, _=>return Err("invalid binary opcode".into()) }));
                 }
             }
-            Instruction::Print => { let s = pop(&mut stack)?.show(); charge(&mut total,s.len())?; output.push(s); }
+            Instruction::Print => { let s = pop(&mut stack)?.units(); charge(&mut total,s.len()*2)?; output.push(s); }
         }
         if stack.len() > MAX_STACK { return Err("stack budget exceeded".into()); }
     }

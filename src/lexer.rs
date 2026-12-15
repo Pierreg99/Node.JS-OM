@@ -1,7 +1,7 @@
 use crate::{MAX_SOURCE, MAX_TOKENS};
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Token {
-    Num(f64), Text(String), Id(String), Let, Console, Log, Dot, Eq,
+    Num(f64), Text(Vec<u16>), Id(String), Let, Console, Log, Dot, Eq,
     Plus, Minus, Star, Slash, LParen, RParen, Semi, Eof,
 }
 fn start(c: char) -> bool { c.is_alphabetic() || c == '_' || c == '$' }
@@ -13,46 +13,50 @@ fn hex4(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Result<u32, Str
     }
     Ok(n)
 }
-fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, quote: char) -> Result<String, String> {
-    let mut s = String::new();
+fn append_scalar(s: &mut Vec<u16>, c: char) {
+    let mut buf = [0u16; 2];
+    s.extend_from_slice(c.encode_utf16(&mut buf));
+}
+fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, quote: char) -> Result<Vec<u16>, String> {
+    let mut s = Vec::new();
     while let Some(c) = chars.next() {
         if c == quote { return Ok(s); }
-        if matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}') { return Err("unescaped line terminator".into()); }
-        if c != '\\' { s.push(c); continue; }
+        if matches!(c, '\n' | '\r') { return Err("unescaped line terminator".into()); }
+        if c != '\\' { append_scalar(&mut s,c); continue; }
         let e = chars.next().ok_or("unfinished escape")?;
         match e {
-            'n' => s.push('\n'), 'r' => s.push('\r'), 't' => s.push('\t'),
-            '\\' | '\'' | '"' => s.push(e),
+            'n' => s.push(10), 'r' => s.push(13), 't' => s.push(9),
+            'b' => s.push(8), 'f' => s.push(12), 'v' => s.push(11),
+            '0' if !chars.peek().is_some_and(|x| x.is_ascii_digit()) => s.push(0),
+            '\n' | '\u{2028}' | '\u{2029}' => {},
+            '\r' => { if chars.peek() == Some(&'\n') { chars.next(); } },
+            'x' => {
+                let mut n = 0;
+                for _ in 0..2 {
+                    n = n * 16 + chars.next().and_then(|x| x.to_digit(16)).ok_or("invalid hex escape")?;
+                }
+                s.push(n as u16);
+            }
             'u' => {
                 let value = if chars.peek() == Some(&'{') {
                     chars.next();
                     let mut n = 0u32;
-                    let mut digits = 0;
+                    let mut any = false;
                     loop {
                         let c = chars.next().ok_or("unfinished code point escape")?;
                         if c == '}' { break; }
-                        digits += 1;
-                        if digits > 6 { return Err("code point escape too long".into()); }
+                        any = true;
                         n = n * 16 + c.to_digit(16).ok_or("invalid code point escape")?;
+                        if n > 0x10ffff { return Err("code point out of range".into()); }
                     }
-                    if digits == 0 { return Err("empty code point escape".into()); }
+                    if !any { return Err("empty code point escape".into()); }
                     n
-                } else {
-                    let high = hex4(chars)?;
-                    if (0xd800..=0xdbff).contains(&high) {
-                        if chars.next() != Some('\\') || chars.next() != Some('u') {
-                            return Err("unpaired high surrogate unsupported".into());
-                        }
-                        let low = hex4(chars)?;
-                        if !(0xdc00..=0xdfff).contains(&low) {
-                            return Err("invalid surrogate pair".into());
-                        }
-                        0x10000 + ((high - 0xd800) << 10) + low - 0xdc00
-                    } else { high }
-                };
-                s.push(char::from_u32(value).ok_or("invalid scalar or unpaired surrogate")?);
+                } else { hex4(chars)? };
+                if value <= 0xffff { s.push(value as u16); }
+                else { append_scalar(&mut s,char::from_u32(value).ok_or("invalid code point")?); }
             }
-            _ => return Err(format!("unsupported escape: {e}")),
+            '0'..='9' => return Err("legacy numeric escape unsupported".into()),
+            _ => append_scalar(&mut s,e),
         }
     }
     Err("unterminated string".into())

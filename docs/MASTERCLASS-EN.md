@@ -13,3 +13,7 @@ Next labs: full Unicode/UTF-16, differential conformance, functions and frames, 
 ## Wave 03 lab
 
 Verify stack underflow, invalid opcode families and duplicate bindings before execution. Test Unicode scalar escapes and surrogate pairs; lone surrogates remain unsupported. The Rust scheduler processes microtasks before virtual timers; no JS promises or real timers yet. Run `cargo test --locked` for all 48 defined tests; accept results only after an actual run. [Evidence](WAVE-03.md).
+
+## Wave 04
+
+Use `evaluate_utf16` for lossless code units; the UTF-8 boundary replaces isolated surrogates. Run `cargo test --locked`, `cargo build --locked --release`, and `node tools/differential.mjs target/release/omjs` (Linux). Subset comparison only. [Evidence](WAVE-04.md).

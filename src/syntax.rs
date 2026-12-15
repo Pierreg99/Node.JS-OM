@@ -2,7 +2,7 @@ use crate::{lexer::Token, MAX_DEPTH};
 #[derive(Debug)]
 pub(crate) enum Op { Add, Sub, Mul, Div, Pos, Neg }
 #[derive(Debug)]
-pub(crate) enum Node { Number(f64), Text(String), Load(String), Unary(Op, usize), Binary(Op, usize, usize) }
+pub(crate) enum Node { Number(f64), Text(Vec<u16>), Load(String), Unary(Op, usize), Binary(Op, usize, usize) }
 #[derive(Debug)]
 pub(crate) enum Statement { Bind(String, usize), Print(usize) }
 pub(crate) struct Program { pub nodes: Vec<Node>, pub statements: Vec<Statement> }

@@ -26,3 +26,5 @@ The CI matrix is configured for Linux, Windows and macOS; passing results must b
 ## Status
 
 Experimental 0.1.0 foundation; Wave 02 CI verified on Linux, Windows and macOS (29 tests per OS). Wave 03 adds a linear verifier, Unicode escapes and an independent scheduler primitive; new CI pending. [Wave 03 evidence](docs/WAVE-03.md). [Wave evidence](docs/WAVE-02.md) · [Masterclass EN](docs/MASTERCLASS-EN.md) · [Masterclass DE](docs/MASTERCLASS-DE.md). See the roadmap for 100 proposed milestones; no phase is accepted merely because code or a workflow exists. Repository name retained. Brand is a working proposal; trademark and licensing review pending.
+
+Wave 04: lossless UTF-16 output API and bounded Node-reference differential fixtures. [Engineering evidence](docs/WAVE-04.md). New CI pending.

@@ -30,3 +30,5 @@ Critical path: lexer/parser -> AST -> bytecode/VM -> object model/GC -> async an
 Foundation CI: three hosted desktop targets, ten-minute job timeout, read-only permissions. No paid services or deployment in this branch.
 
 Current evidence and partial work: [Wave 03](WAVE-03.md). All 100 full acceptance gates remain open; prioritize correctness and security before JIT or host APIs.
+
+Wave 04 advances partial phases 02–05 and 20 with UTF-16 values and subset differential fixtures; all full gates remain open. [Evidence](WAVE-04.md).

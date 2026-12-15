@@ -5,7 +5,7 @@ use omjs::evaluate;
 #[test] fn escaped_quote() { assert_eq!(evaluate(r#"console.log("a\"b");"#).unwrap(),["a\"b"]); }
 #[test] fn concatenation() { assert_eq!(evaluate("let x='OM';console.log(x+'.JS '+42);").unwrap(),["OM.JS 42"]); }
 #[test] fn block_comment() { assert_eq!(evaluate("console.log(/*x*/ .5 + 2e1);").unwrap(),["20.5"]); }
-#[test] fn invalid_escape() { assert!(evaluate(r#"console.log("\uD800");"#).is_err()); }
+#[test] fn invalid_escape() { assert!(evaluate(r#"console.log("\uZZZZ");"#).is_err()); }
 #[test] fn bad_comment() { assert!(evaluate("/* nope").is_err()); }
 #[test] fn missing_quote() { assert!(evaluate("console.log('nope);").is_err()); }
 #[test] fn coercion_rejected() { assert!(evaluate("console.log('1'*2);").is_err()); }

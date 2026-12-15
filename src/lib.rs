@@ -7,6 +7,10 @@ pub const MAX_SOURCE: usize = 65_536;
 const MAX_TOKENS: usize = 16_384;
 const MAX_DEPTH: usize = 64;
 pub fn evaluate(source: &str) -> Result<Vec<String>, String> {
+    Ok(evaluate_utf16(source)?.iter().map(|s| String::from_utf16_lossy(s)).collect())
+}
+/// Lossless JavaScript string output, including isolated UTF-16 surrogate code units.
+pub fn evaluate_utf16(source: &str) -> Result<Vec<Vec<u16>>, String> {
     let program = syntax::parse(lexer::lex(source)?)?;
     vm::execute(&vm::compile(program))
 }

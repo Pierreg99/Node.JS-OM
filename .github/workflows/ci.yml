@@ -22,3 +22,6 @@ jobs:
         run: |
           actual="$(cargo run --locked --quiet -- examples/hello.js)"
           test "$actual" = "42"
+      - name: ECMAScript subset differential checks
+        if: runner.os == 'Linux'
+        run: node tools/differential.mjs target/release/omjs
