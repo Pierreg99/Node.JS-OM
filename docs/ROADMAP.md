@@ -28,3 +28,7 @@ Five sequential milestones per domain. Status: all acceptance gates pending unti
 Critical path: lexer/parser -> AST -> bytecode/VM -> object model/GC -> async and modules. Host permissions and resource limits precede host I/O. JIT is optional until correctness and measured demand. Package installs must not execute scripts by default. Each wave requires a reviewable diff, regression evidence, rollback point, and no unverified merges.
 
 Foundation CI: three hosted desktop targets, ten-minute job timeout, read-only permissions. No paid services or deployment in this branch.
+
+Current evidence and partial work: [Wave 03](WAVE-03.md). All 100 full acceptance gates remain open; prioritize correctness and security before JIT or host APIs.
+
+Wave 04 advances partial phases 02–05 and 20 with UTF-16 values and subset differential fixtures; all full gates remain open. [Evidence](WAVE-04.md).

@@ -15,3 +15,7 @@ Flow: CLI -> bounded UTF-8 input -> lexer -> recursive-descent evaluator -> buff
 Acceptance: cargo test, release build and hello fixture on each desktop target. Future benchmark: measure cold startup, arithmetic throughput, peak RSS and correctness on identical fixtures against a pinned Node.js baseline. No performance superiority claimed.
 
 Cross-project integration: propose versioned interfaces with Runtimes-OM, OMWebView and Orion; no coupling until contracts and licenses are verified.
+
+## ADR 002 — current execution pipeline
+
+Wave 02 replaced the original direct evaluator with flat AST, internal typed bytecode and a bounded stack VM. Wave 03 adds pre-execution linear verification and a separate virtual scheduler. The original ADR above is historical. Rc strings are not a tracing GC. Scheduler is not yet a JS event loop. See [Wave 03](WAVE-03.md).
